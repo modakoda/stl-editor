@@ -87,6 +87,14 @@ npm run dev
 npm test
 ```
 
+UI tests (Playwright, Chromium) build the app and drive it through `vite preview`. Run `npx playwright install chromium` once first:
+
+```bash
+npm run test:e2e
+```
+
+CI (`.github/workflows/ci.yml`) runs the build, unit tests and UI tests on every push and pull request.
+
 ## Build & ship
 
 **Web / PWA** — produces a static site in `dist/` (relative paths, so it works at a domain root or in a sub-folder). Serve it over HTTPS and browsers offer "Install app"; it works offline and registers as a handler for `.stl` files.
@@ -136,6 +144,7 @@ src/commands/  tools: transform, modelling, measure, mesh, import/export
 src/ui/        toolbar, browser, properties panel, command dialogs, expression fields
 electron/      desktop main process and preload bridge
 tests/         unit tests (vitest) and fixtures
+e2e/           UI tests (Playwright)
 ```
 
 ## Precision notes
