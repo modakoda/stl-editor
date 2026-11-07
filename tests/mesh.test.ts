@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseSTL, writeAsciiSTL, writeBinarySTL } from '../src/core/stl';
 import {
@@ -43,6 +44,18 @@ describe('STL I/O', () => {
     const buf = writeBinarySTL([cube(1)]);
     new Uint8Array(buf).set(new TextEncoder().encode('solid exported-by-cad'));
     expect(parseSTL(buf)[0].positions.length).toBe(12 * 9);
+  });
+
+  it('reads the inches fixture (plate with hole + detached cube)', () => {
+    const file = readFileSync(new URL('./fixtures/bracket-inches.stl', import.meta.url));
+    const [solid] = parseSTL(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+    const b = computeBounds(solid.positions);
+    expect(b.min.map((v) => +v.toFixed(5))).toEqual([1, 1, 0]);
+    expect(b.max.map((v) => +v.toFixed(5))).toEqual([4.25, 2, 0.5]);
+    const t = analyzeTopology(solid.positions);
+    expect(t).toMatchObject({ shells: 2, watertight: true });
+    // 1 in³ plate − ~0.0245 in³ hole + 0.015625 in³ cube
+    expect(volumeAndArea(solid.positions).volume).toBeCloseTo(0.991, 3);
   });
 
   it('parses multiple ASCII solids', () => {

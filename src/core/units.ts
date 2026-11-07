@@ -21,7 +21,7 @@ export const LENGTH_UNITS: Record<LengthUnit, UnitInfo> = {
 export const UNIT_ORDER: LengthUnit[] = ['mm', 'cm', 'm', 'um', 'in', 'ft'];
 
 export function isLengthUnit(s: string): s is LengthUnit {
-  return s in LENGTH_UNITS;
+  return Object.hasOwn(LENGTH_UNITS, s);
 }
 
 export const toMM = (value: number, unit: LengthUnit) => value * LENGTH_UNITS[unit].toMM;
