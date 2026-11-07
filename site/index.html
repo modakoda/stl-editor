@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Precision STL Editor</title>
+  <meta name="description" content="Edit STL meshes with exact dimensions: Fusion 360-style units, expressions in every field, face/edge/vertex editing, parameters and an editable timeline. Runs in the browser and on the desktop." />
+  <meta name="theme-color" content="#0a0f17" />
+  <meta property="og:title" content="Precision STL Editor" />
+  <meta property="og:description" content="Exact, dimension-driven editing for plain STL files. Free, in your browser." />
+  <link rel="icon" href="app/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0f17;
+      --bg-2: #0f1622;
+      --card: #121b28;
+      --border: #1f2b3c;
+      --grid: rgba(91, 155, 255, 0.07);
+      --text: #e6edf6;
+      --muted: #8b98a9;
+      --accent: #4d8eff;
+      --accent-2: #5b9bff;
+      --dim: #3fd2ff;
+      --ok: #4cc38a;
+      --fx: #c58bff;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --display: 'Space Grotesk', system-ui, sans-serif;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--dim); outline-offset: 3px; border-radius: 6px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    h1, h2, h3 { font-family: var(--display); letter-spacing: -0.02em; margin: 0; }
+    .mono { font-family: var(--mono); }
+
+    /* blueprint background */
+    .blueprint {
+      position: relative;
+      background:
+        radial-gradient(900px 500px at 75% 30%, rgba(31, 111, 235, 0.22), transparent 70%),
+        radial-gradient(600px 400px at 10% 90%, rgba(63, 210, 255, 0.08), transparent 70%),
+        linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 32px 32px,
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 32px 32px,
+        var(--bg);
+    }
+    .blueprint::after {
+      content: ''; position: absolute; inset: auto 0 0 0; height: 160px;
+      background: linear-gradient(transparent, var(--bg)); pointer-events: none;
+    }
+
+    /* nav */
+    nav { position: relative; z-index: 2; display: flex; align-items: center; gap: 28px; padding: 22px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 600; text-decoration: none; font-size: 17px; }
+    .brand svg { width: 30px; height: 30px; }
+    nav .links { display: flex; align-items: center; gap: 24px; margin-left: auto; font-size: 15px; }
+    nav .links a { color: var(--muted); text-decoration: none; transition: color .15s; }
+    nav .links a:hover { color: var(--text); }
+
+    /* buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 10px;
+      font-weight: 600; font-size: 15px; text-decoration: none; transition: transform .15s, box-shadow .15s, background .15s;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #2f7dff, #1f5fe0); color: #fff;
+      box-shadow: 0 8px 30px rgba(47, 125, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .btn-primary:hover { box-shadow: 0 12px 40px rgba(47, 125, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+    .btn-ghost { border-color: var(--border); background: rgba(18, 27, 40, 0.6); color: var(--text); backdrop-filter: blur(6px); }
+    .btn-ghost:hover { border-color: #33455e; }
+    .btn-sm { padding: 9px 16px; font-size: 14px; }
+
+    /* hero */
+    .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; align-items: center; padding: 48px 0 110px; position: relative; z-index: 1; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid rgba(63, 210, 255, 0.3); background: rgba(63, 210, 255, 0.06);
+      color: var(--dim); font: 500 13px/1 var(--mono); letter-spacing: 0.02em;
+    }
+    .eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); box-shadow: 0 0 10px var(--dim); }
+    .hero h1 { font-size: clamp(42px, 6.2vw, 76px); line-height: 1.02; margin: 22px 0 22px; font-weight: 700; }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(100deg, #5b9bff 10%, #3fd2ff 60%, #a8e9ff);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p.lead { font-size: 19px; color: #b4c0cf; max-width: 34em; margin: 0 0 32px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    .meta { margin-top: 26px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+    .meta span::before { content: '✓ '; color: var(--ok); }
+
+    .stage { position: relative; aspect-ratio: 1 / 0.92; min-height: 320px; }
+    .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+    .stage canvas:active { cursor: grabbing; }
+    .stage .fallback { position: absolute; inset: 18%; opacity: .9; transition: opacity .6s; }
+    .stage.live .fallback { opacity: 0; }
+    .dim-label {
+      position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap;
+      font: 600 13px/1 var(--mono); color: var(--dim); padding: 5px 8px; border-radius: 6px;
+      background: rgba(10, 15, 23, 0.82); border: 1px solid rgba(63, 210, 255, 0.35);
+      box-shadow: 0 0 18px rgba(63, 210, 255, 0.15); opacity: 0; transition: opacity .3s;
+    }
+    .stage.live .dim-label { opacity: 1; }
+    .unit-switch {
+      position: absolute; right: 8px; bottom: 6px; display: flex; gap: 2px; padding: 3px;
+      border: 1px solid var(--border); border-radius: 9px; background: rgba(15, 22, 34, 0.85);
+      font: 500 12px/1 var(--mono);
+    }
+    .unit-switch button {
+      all: unset; cursor: pointer; padding: 6px 9px; border-radius: 6px; color: var(--muted); transition: background .2s, color .2s;
+    }
+    .unit-switch button[aria-pressed='true'] { background: var(--accent); color: #fff; }
+    .stage .hint { position: absolute; left: 8px; bottom: 12px; color: #5d6b7d; font: 12px/1 var(--mono); }
+
+    /* sections */
+    section { padding: 96px 0; position: relative; }
+    .kicker { font: 600 13px/1 var(--mono); color: var(--accent-2); letter-spacing: 0.08em; text-transform: uppercase; }
+    .section-head { max-width: 640px; margin-bottom: 52px; }
+    .section-head h2 { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; margin: 14px 0 16px; }
+    .section-head p { color: var(--muted); font-size: 18px; margin: 0; }
+
+    /* expression demo */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+    .panel {
+      background: linear-gradient(180deg, #131c2a, #0f1621); border: 1px solid var(--border); border-radius: 16px;
+      padding: 26px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .panel-title { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+    .panel-title i { width: 10px; height: 10px; border-radius: 50%; background: #263346; display: inline-block; }
+    .field-row { display: grid; grid-template-columns: 70px 1fr; gap: 14px; align-items: center; margin-bottom: 12px; }
+    .field-row label { color: var(--muted); font-size: 14px; }
+    .field {
+      font: 500 17px/1 var(--mono); padding: 14px 16px; border-radius: 10px; background: #0a1019;
+      border: 1px solid #2a3a52; min-height: 50px; display: flex; align-items: center; gap: 12px;
+    }
+    .field.active { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(77, 142, 255, 0.15); }
+    .caret { width: 2px; height: 20px; background: var(--accent-2); animation: blink 1s steps(1) infinite; margin-left: -10px; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .result {
+      margin-left: auto; color: var(--ok); font-size: 15px; opacity: 0; transform: translateX(-6px); transition: opacity .3s, transform .3s;
+    }
+    .result.show { opacity: 1; transform: none; }
+    .field.fx { border-color: rgba(197, 139, 255, 0.45); }
+    .field.fx .result { color: var(--fx); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+    .chip { font: 13px/1 var(--mono); padding: 8px 11px; border-radius: 8px; background: rgba(77, 142, 255, 0.08); border: 1px solid rgba(77, 142, 255, 0.2); color: #b9cdf0; }
+    ul.ticks { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; color: #b4c0cf; }
+    ul.ticks li { padding-left: 28px; position: relative; }
+    ul.ticks li::before { content: ''; position: absolute; left: 0; top: 9px; width: 14px; height: 2px; background: var(--dim); box-shadow: 0 -5px 0 -0px transparent; }
+    ul.ticks li::after { content: ''; position: absolute; left: 0; top: 5px; width: 2px; height: 10px; background: var(--dim); }
+    kbd { font: 12px var(--mono); padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+
+    /* features */
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .card {
+      position: relative; padding: 26px 22px 24px; border-radius: 14px; background: var(--card); border: 1px solid var(--border);
+      transition: transform .2s, border-color .2s, background .2s; overflow: hidden;
+    }
+    .card::before {
+      content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .3s;
+      background: radial-gradient(400px 200px at var(--mx, 50%) var(--my, 0%), rgba(77, 142, 255, 0.16), transparent 60%);
+    }
+    .card:hover { transform: translateY(-4px); border-color: #2c3e58; }
+    .card:hover::before { opacity: 1; }
+    .card svg { width: 34px; height: 34px; margin-bottom: 18px; position: relative; }
+    .card h3 { font-size: 18px; margin-bottom: 8px; position: relative; }
+    .card p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; position: relative; }
+
+    /* parameters + timeline */
+    .params table { width: 100%; border-collapse: collapse; font: 14px var(--mono); }
+    .params th { text-align: left; color: var(--muted); font: 500 12px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .06em; padding: 0 10px 10px; }
+    .params td { padding: 11px 10px; border-top: 1px solid var(--border); }
+    .params td:last-child { text-align: right; color: var(--ok); transition: color .3s; }
+    .params tr.changed td { color: var(--dim); }
+    .params tr.changed td:last-child { color: var(--dim); }
+    .timeline { display: flex; flex-wrap: wrap; align-items: center; row-gap: 8px; margin-top: 26px; padding: 4px 2px 8px; }
+    .step {
+      flex: none; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 9px;
+      background: #0a1019; border: 1px solid var(--border); font-size: 13px; color: #b4c0cf; transition: border-color .3s, box-shadow .3s;
+    }
+    .step b { font: 600 11px var(--mono); color: var(--fx); }
+    .step.pulse { border-color: var(--fx); box-shadow: 0 0 0 3px rgba(197, 139, 255, 0.15); }
+    .link { flex: none; width: 18px; height: 2px; background: var(--border); }
+    .steplabel { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+    /* self-host */
+    #self-host .panel { min-width: 0; } /* let long commands scroll instead of widening the grid */
+    pre.term { margin: 0; overflow-x: auto; font: 14px/1.7 var(--mono); color: var(--text); }
+    pre.term .p { color: var(--dim); user-select: none; }
+    pre.term .c { color: var(--muted); }
+
+    /* platforms / CTA */
+    .final {
+      text-align: center; padding: 72px 32px; border-radius: 24px; border: 1px solid #23406d;
+      background:
+        radial-gradient(700px 300px at 50% 0%, rgba(47, 125, 255, 0.35), transparent 70%),
+        linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 28px 28px,
+        #0c1320;
+    }
+    .final h2 { font-size: clamp(32px, 4.5vw, 54px); line-height: 1.05; margin-bottom: 16px; }
+    .final p { color: #b4c0cf; font-size: 18px; margin: 0 auto 32px; max-width: 36em; }
+    .final .cta { justify-content: center; }
+    .platforms { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 36px; }
+    .platforms span { font-size: 14px; color: #b4c0cf; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: rgba(10, 15, 23, 0.6); }
+
+    footer { padding: 40px 0 56px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+    footer a { color: var(--muted); }
+    footer .brand { color: var(--text); margin-right: auto; }
+
+    /* reveal on scroll */
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+    .reveal.in { opacity: 1; transform: none; }
+
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-bottom: 60px; }
+      .stage { max-width: 560px; width: 100%; margin: 0 auto; }
+      .split { grid-template-columns: 1fr; gap: 40px; }
+      nav .links a:not(.btn) { display: none; }
+      section { padding: 72px 0; }
+    }
+    @media (max-width: 560px) {
+      .wrap { padding: 0 16px; }
+      .grid { grid-template-columns: 1fr; }
+      .panel { padding: 18px; }
+      .field-row { grid-template-columns: 1fr; gap: 6px; }
+      .field { font-size: 15px; }
+      .final { padding: 52px 20px; }
+      .cta .btn { flex: 1 1 100%; justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="blueprint">
+    <div class="wrap">
+      <nav>
+        <a class="brand" href="./">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 10v12L16 29 4 22V10z" fill="#1f6feb"/><path d="M16 3 28 10 16 17 4 10z" fill="#5b9bff"/><path d="M16 17v12L4 22V10z" fill="#1550b8"/><path d="M9 20.5h14M9 18.5v4M23 18.5v4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Precision STL Editor
+        </a>
+        <div class="links">
+          <a href="#expressions">Expressions</a>
+          <a href="#features">Features</a>
+          <a href="#parameters">Parameters</a>
+          <a href="#self-host">Self-host</a>
+          <a class="btn btn-ghost btn-sm" href="app/">Open app</a>
+        </div>
+      </nav>
+
+      <div class="hero">
+        <div>
+          <span class="eyebrow">STL editing, to the micron</span>
+          <h1>Edit meshes like they have <em>dimensions.</em></h1>
+          <p class="lead">Fusion&nbsp;360-style units and value entry for plain STL files. Push faces, cut holes, split and combine — every value typed exactly, every step editable later.</p>
+          <div class="cta">
+            <a class="btn btn-primary" href="app/">
+              Open in your browser
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/modakoda/stl-editor/releases/latest">Desktop apps</a>
+          </div>
+          <div class="meta"><span>Free</span><span>No sign-up</span><span>Works offline</span><span>Files stay on your device</span></div>
+        </div>
+
+        <div class="stage" id="stage">
+          <svg class="fallback" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 70 418 164v184L256 442 94 348V164z" fill="#1f6feb"/><path d="M256 70 418 164 256 258 94 164z" fill="#5b9bff"/><path d="M256 258v184L94 348V164z" fill="#1550b8"/></svg>
+          <canvas id="scene" aria-label="A rotating 3D bracket annotated with its exact dimensions" role="img"></canvas>
+          <div class="unit-switch" role="group" aria-label="Display units">
+            <button type="button" data-unit="mm" aria-pressed="true">mm</button>
+            <button type="button" data-unit="cm" aria-pressed="false">cm</button>
+            <button type="button" data-unit="in" aria-pressed="false">in</button>
+          </div>
+          <span class="hint">drag to orbit</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="expressions">
+      <div class="wrap split">
+        <div class="reveal">
+          <span class="kicker">Value entry</span>
+          <div class="section-head" style="margin-bottom:0">
+            <h2>Type math, not&nbsp;numbers.</h2>
+            <p>Every numeric field takes an expression with units. Mix inches and millimetres, use functions, reference your own parameters — the editor does the arithmetic.</p>
+          </div>
+          <ul class="ticks">
+            <li>Bare numbers use the document unit; decimal commas work too.</li>
+            <li><kbd>↑</kbd> <kbd>↓</kbd> step values, with <kbd>Shift</kbd> ×10 and <kbd>Alt</kbd> ×0.1.</li>
+            <li>STL has no units — on import you pick what <span class="mono">1.0</span> means, with a size preview.</li>
+          </ul>
+        </div>
+        <div class="panel reveal" aria-hidden="true">
+          <div class="panel-title"><i></i><i></i><i></i>&ensp;Move / Copy</div>
+          <div class="field-row"><label>Distance</label><div class="field active" id="expr"><span id="expr-text"></span><span class="caret"></span><span class="result" id="expr-result"></span></div></div>
+          <div class="field-row"><label>Angle</label><div class="field"><span>45 deg</span><span class="result show">45.00°</span></div></div>
+          <div class="field-row"><label>Copies</label><div class="field fx"><span>width / hole</span><span class="result show">ƒx 4</span></div></div>
+          <div class="chips">
+            <span class="chip">25,4</span><span class="chip">2^3 mm</span><span class="chip">pi/4 rad</span><span class="chip">150%</span><span class="chip">wall * 2 + 1 mm</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="kicker">Everything a mesh needs</span>
+          <h2>Precise tools, not a sculpting brush.</h2>
+          <p>A full modelling kit for the files you already have — exported parts, downloaded prints, scanned meshes.</p>
+        </div>
+        <div class="grid">
+          <article class="card reveal">
+            <svg viewBox="0 0 34 34" fill="none" stroke="#5b9bff" stroke-width="2" stroke-linecap="round"><path d="M4 24h26M4 20v8M30 20v8M9 24l-3 0M25 24h3"/><path d="M8 6h18v10H8z" stroke="#3fd2ff"/></svg>
+            <h3>Real units</h3>
+            <p>mm, cm, m, µm, in and ft. Switch any time — geometry is stored in millimetres, so nothing drifts.</p>
+          </article>
+          <article class="card reveal">
+            <svg viewBox="0 0 34 34" fill="none" stroke="#5b9bff" stroke-width="2" stroke-linejoin="round"><path d="M17 4 29 11v12l-12 7-12-7V11z"/><path d="M17 4 29 11 17 18 5 11z" fill="rgba(63,210,255,.25)" stroke="#3fd2ff"/><circle cx="29" cy="23" r="2.5" fill="#3fd2ff" stroke="none"/></svg>
+            <h3>Faces, edges, vertices</h3>
+            <p>Click a body again to pick a wall, a rim or a corner. Push/pull by an exact distance; neighbours follow.</p>
+          </article>
+          <article class="card reveal">
+            <svg viewBox="0 0 34 34" fill="none" stroke="#5b9bff" stroke-width="2"><rect x="4" y="8" width="26" height="18" rx="3"/><circle cx="17" cy="17" r="5" stroke="#3fd2ff"/><path d="M17 10v-6M17 30v-6" stroke="#3fd2ff" stroke-dasharray="2 2"/></svg>
+            <h3>Holes, splits, booleans</h3>
+            <p>Exact-diameter holes, plane splits that stay watertight, and join / cut / intersect powered by Manifold.</p>
+          </article>
+          <article class="card reveal">
+            <svg viewBox="0 0 34 34" fill="none" stroke="#5b9bff" stroke-width="2" stroke-linecap="round"><path d="M6 9h22M6 17h22M6 25h22"/><text x="21" y="14" fill="#c58bff" stroke="none" font-family="monospace" font-size="9" font-weight="700">ƒx</text></svg>
+            <h3>Parameters</h3>
+            <p>Name your dimensions — <span class="mono">width</span>, <span class="mono">wall</span> — and drive any value from them. Saved next to the STL.</p>
+          </article>
+          <article class="card reveal">
+            <svg viewBox="0 0 34 34" fill="none" stroke="#5b9bff" stroke-width="2"><rect x="3" y="13" width="7" height="8" rx="2"/><rect x="13.5" y="13" width="7" height="8" rx="2" stroke="#3fd2ff"/><rect x="24" y="13" width="7" height="8" rx="2"/><path d="M10 17h3.5M20.5 17H24"/></svg>
+            <h3>Editable timeline</h3>
+            <p>Every step is kept. Change a hole after pushing the faces around it — the rest replays on top.</p>
+          </article>
+          <article class="card reveal">
+            <svg viewBox="0 0 34 34" fill="none" stroke="#5b9bff" stroke-width="2" stroke-linecap="round"><path d="M5 27 27 5"/><circle cx="5" cy="27" r="2.5" fill="#3fd2ff" stroke="none"/><circle cx="27" cy="5" r="2.5" fill="#3fd2ff" stroke="none"/><path d="M13 27h14V13" stroke-dasharray="2 3"/></svg>
+            <h3>Measure</h3>
+            <p>Snap to vertices, edge midpoints and edges. Distance, ΔX/ΔY/ΔZ, face angles and wall thickness.</p>
+          </article>
+          <article class="card reveal">
+            <svg viewBox="0 0 34 34" fill="none" stroke="#5b9bff" stroke-width="2" stroke-linejoin="round"><path d="M17 4 29 9v8c0 7-5 11-12 13C10 28 5 24 5 17V9z"/><path d="m11 17 4 4 8-8" stroke="#4cc38a" stroke-linecap="round"/></svg>
+            <h3>Inspect & repair</h3>
+            <p>Volume, area and watertightness per body. Weld, fix winding, orient outward and fill holes.</p>
+          </article>
+          <article class="card reveal">
+            <svg viewBox="0 0 34 34" fill="none" stroke="#5b9bff" stroke-width="2" stroke-linecap="round"><path d="M10 25H8a5 5 0 0 1-.7-10A8 8 0 0 1 23 13a6 6 0 0 1 2 12h-1"/><path d="M17 18v11m-4-4 4 4 4-4" stroke="#3fd2ff"/></svg>
+            <h3>Never loses work</h3>
+            <p>The project is saved after every step, so a reload or crash picks up where you left off. Works offline.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="parameters">
+      <div class="wrap split">
+        <div class="panel params reveal" aria-hidden="true">
+          <div class="panel-title"><i></i><i></i><i></i>&ensp;Parameters</div>
+          <table>
+            <thead><tr><th>Name</th><th>Expression</th><th style="text-align:right">Value</th></tr></thead>
+            <tbody>
+              <tr id="p-width"><td>width</td><td class="expr">40 mm</td><td class="val">40.00 mm</td></tr>
+              <tr><td>wall</td><td>2 mm</td><td>2.00 mm</td></tr>
+              <tr id="p-hole"><td>hole</td><td>width / 4</td><td class="val">10.00 mm</td></tr>
+            </tbody>
+          </table>
+          <div class="timeline">
+            <span class="step">Import bracket.stl</span><span class="link"></span>
+            <span class="step fxs">Push/Pull <b>ƒx</b></span><span class="link"></span>
+            <span class="step fxs">Hole Ø <b>ƒx</b></span><span class="link"></span>
+            <span class="step">Split XY</span><span class="link"></span>
+            <span class="step">Join</span>
+          </div>
+          <div class="steplabel">Steps marked <span class="mono" style="color:var(--fx)">ƒx</span> recompute when a parameter changes.</div>
+        </div>
+        <div class="reveal">
+          <span class="kicker">Parametric, for meshes</span>
+          <div class="section-head" style="margin-bottom:0">
+            <h2>Change one number. Every step follows.</h2>
+            <p>Parameters can use each other, and every step that took its value from one is recomputed — along with everything after it. Renaming updates every expression that uses it.</p>
+          </div>
+          <ul class="ticks">
+            <li>Exported as <span class="mono">&lt;name&gt;.params.csv</span> beside the STL, so one table can drive another project.</li>
+            <li>Each change is a single undo step.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="self-host">
+      <div class="wrap split">
+        <div class="reveal">
+          <span class="kicker">Self-host</span>
+          <div class="section-head" style="margin-bottom:0">
+            <h2>Run it on your own server.</h2>
+            <p>Every update is published as a Docker image on GitHub Packages: the whole editor as static files behind nginx. Nothing to configure, and models still never leave the browser.</p>
+          </div>
+          <ul class="ticks">
+            <li>Releases are tagged by date: pin one such as <span class="mono">:2026.11.07</span>, or follow <span class="mono">:latest</span>.</li>
+            <li>Images for amd64 and arm64, so it runs on a Raspberry Pi or an Apple silicon Mac too.</li>
+            <li>Serve it over HTTPS (or open it on localhost) so browsers can install it and keep it working offline.</li>
+          </ul>
+        </div>
+        <div class="panel reveal">
+          <div class="panel-title"><i></i><i></i><i></i>&ensp;Terminal</div>
+          <pre class="term"><span class="p">$ </span>docker run -d -p 8080:80 \
+    --name stl-editor --restart unless-stopped \
+    ghcr.io/modakoda/stl-editor:latest
+
+<span class="c"># then open http://localhost:8080</span>
+
+<span class="c"># update to the newest release</span>
+<span class="p">$ </span>docker pull ghcr.io/modakoda/stl-editor:latest
+<span class="p">$ </span>docker rm -f stl-editor  <span class="c"># and run again</span></pre>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="final reveal">
+          <h2>Open a model in seconds.</h2>
+          <p>No install, no account. Drop an STL into the browser — or install it as an app and open <span class="mono">.stl</span> files straight from your file manager.</p>
+          <div class="cta">
+            <a class="btn btn-primary" href="app/">Launch the editor</a>
+            <a class="btn btn-ghost" href="https://github.com/modakoda/stl-editor">View on GitHub</a>
+          </div>
+          <div class="platforms">
+            <span>Web &amp; PWA</span><span>macOS</span><span>Windows</span><span>Linux</span><span>ChromeOS</span><span>iPad</span><span>Android</span><span>Docker</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <a class="brand" href="./">Precision STL Editor</a>
+    <a href="app/">Open app</a>
+    <a href="https://github.com/modakoda/stl-editor">GitHub</a>
+    <span>Booleans by <a href="https://github.com/elalish/manifold">Manifold</a> · rendering by <a href="https://threejs.org">three.js</a></span>
+  </footer>
+
+  <script>
+    // scroll reveal + card spotlight
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))), { threshold: 0.15 });
+    document.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = (el.classList.contains('card') ? (i % 4) * 70 : 0) + 'ms'; io.observe(el); });
+    document.querySelectorAll('.card').forEach((c) => c.addEventListener('pointermove', (e) => {
+      const r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', e.clientX - r.left + 'px');
+      c.style.setProperty('--my', e.clientY - r.top + 'px');
+    }));
+
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // typing demo: expression -> evaluated value
+    const EXPRS = [['1 in + 3 mm', '28.40 mm'], ['(10+5)/2 cm', '75.00 mm'], ['sqrt(2)*10', '14.14 mm'], ['max(1in, 20mm)', '25.40 mm'], ['width / 4', 'ƒx 10.00 mm']];
+    const exprText = document.getElementById('expr-text');
+    const exprResult = document.getElementById('expr-result');
+    const exprField = document.getElementById('expr');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    (async () => {
+      for (let n = 0; ; n = (n + 1) % EXPRS.length) {
+        const [src, val] = EXPRS[n];
+        exprField.classList.toggle('fx', val.startsWith('ƒx'));
+        if (still) { exprText.textContent = src; exprResult.textContent = val; exprResult.classList.add('show'); await wait(3000); continue; }
+        exprResult.classList.remove('show');
+        for (let i = 1; i <= src.length; i++) { exprText.textContent = src.slice(0, i); await wait(55 + Math.random() * 60); }
+        await wait(250);
+        exprResult.textContent = val;
+        exprResult.classList.add('show');
+        await wait(2200);
+        for (let i = src.length; i >= 0; i--) { exprText.textContent = src.slice(0, i); await wait(18); }
+      }
+    })();
+
+    // parameters demo: width toggles 40 <-> 60 mm, dependants pulse
+    const pw = document.getElementById('p-width'), ph = document.getElementById('p-hole');
+    let wide = false;
+    setInterval(() => {
+      wide = !wide;
+      const w = wide ? 60 : 40;
+      pw.querySelector('.expr').textContent = w + ' mm';
+      pw.querySelector('.val').textContent = w.toFixed(2) + ' mm';
+      ph.querySelector('.val').textContent = (w / 4).toFixed(2) + ' mm';
+      [pw, ph].forEach((r) => r.classList.add('changed'));
+      document.querySelectorAll('.step.fxs').forEach((s, i) => setTimeout(() => s.classList.add('pulse'), 250 + i * 250));
+      setTimeout(() => {
+        [pw, ph].forEach((r) => r.classList.remove('changed'));
+        document.querySelectorAll('.step.pulse').forEach((s) => s.classList.remove('pulse'));
+      }, 1600);
+    }, 3200);
+  </script>
+
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('scene');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(30, 1, 1, 2000);
+    camera.up.set(0, 0, 1); // Z-up, like the editor
+    camera.position.set(140, -165, 115);
+    camera.lookAt(0, 0, 4);
+
+    scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f17, 1.6));
+    const key = new THREE.DirectionalLight(0xffffff, 2.4);
+    key.position.set(120, -160, 260);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x3fd2ff, 1.6);
+    rim.position.set(-200, 160, 60);
+    scene.add(rim);
+
+    // bracket, in mm: 80 x 50 x 8 base plate with two Ø8 holes, 40 mm upright with a Ø14 hole
+    const part = new THREE.Group();
+    part.position.z = -24;
+    scene.add(part);
+    const circle = (x, y, r) => new THREE.Path().absarc(x, y, r, 0, Math.PI * 2, true);
+    const extrude = (shape, depth) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 48 });
+
+    const base = new THREE.Shape();
+    const r = 6;
+    base.moveTo(-40 + r, -25).lineTo(40 - r, -25).quadraticCurveTo(40, -25, 40, -25 + r).lineTo(40, 25).lineTo(-40, 25).lineTo(-40, -25 + r).quadraticCurveTo(-40, -25, -40 + r, -25);
+    base.holes.push(circle(-24, -6, 4), circle(24, -6, 4));
+
+    const up = new THREE.Shape();
+    up.moveTo(-40, 0).lineTo(40, 0).lineTo(40, 32).quadraticCurveTo(40, 40, 32, 40).lineTo(-32, 40).quadraticCurveTo(-40, 40, -40, 32).lineTo(-40, 0);
+    up.holes.push(circle(0, 22, 7));
+    const upGeo = extrude(up, 8);
+    upGeo.rotateX(Math.PI / 2); // local (u, v, d) -> (u, -d, v)
+    upGeo.translate(0, 25, 8);
+
+    const mat = new THREE.MeshStandardMaterial({ color: 0x2f74f0, metalness: 0.25, roughness: 0.42, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0xd6e6ff, transparent: true, opacity: 0.75 });
+    for (const g of [extrude(base, 8), upGeo]) {
+      part.add(new THREE.Mesh(g, mat));
+      part.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), edgeMat));
+    }
+
+    const grid = new THREE.GridHelper(220, 22, 0x1d3a66, 0x14243a);
+    grid.rotateX(Math.PI / 2);
+    grid.position.z = -0.05;
+    part.add(grid);
+
+    // dimension lines + HTML labels that follow them
+    const dimMat = new THREE.LineBasicMaterial({ color: 0x3fd2ff });
+    const dims = [];
+    function dimension(segments, at, mm, prefix = '') {
+      const pts = segments.flat().map(([x, y, z]) => new THREE.Vector3(x, y, z));
+      part.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), dimMat));
+      const el = document.createElement('div');
+      el.className = 'dim-label';
+      stage.appendChild(el);
+      dims.push({ el, at: new THREE.Vector3(...at), mm, prefix });
+    }
+    const t = 2.5; // tick half-size
+    dimension([[[-40, -25, 0], [-40, -42, 0]], [[40, -25, 0], [40, -42, 0]], [[-40, -37, 0], [40, -37, 0]], [[-40 - t, -37 - t, 0], [-40 + t, -37 + t, 0]], [[40 - t, -37 - t, 0], [40 + t, -37 + t, 0]]], [0, -37, 0], 80);
+    dimension([[[40, -25, 0], [57, -25, 0]], [[40, 25, 0], [57, 25, 0]], [[52, -25, 0], [52, 25, 0]], [[52 - t, -25 - t, 0], [52 + t, -25 + t, 0]], [[52 - t, 25 - t, 0], [52 + t, 25 + t, 0]]], [52, 0, 0], 50);
+    dimension([[[40, 25, 48], [57, 25, 48]], [[52, 25, 0], [52, 25, 48]], [[52 - t, 25, -t], [52 + t, 25, t]], [[52 - t, 25, 48 - t], [52 + t, 25, 48 + t]]], [52, 25, 24], 48);
+    dimension([[[-4.95, 17, 38.95], [-22, 17, 52]]], [-22, 17, 52], 14, 'Ø ');
+
+    const UNITS = { mm: [1, 2], cm: [10, 2], in: [25.4, 3] };
+    let unit = 'mm';
+    const setUnit = (u) => {
+      unit = u;
+      document.querySelectorAll('.unit-switch button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.unit === u));
+      const [f, d] = UNITS[u];
+      for (const dim of dims) dim.el.textContent = `${dim.prefix}${(dim.mm / f).toFixed(d)} ${u}`;
+    };
+    setUnit('mm');
+    let userPicked = false;
+    document.querySelectorAll('.unit-switch button').forEach((b) => b.addEventListener('click', () => { userPicked = true; setUnit(b.dataset.unit); }));
+    if (!still) setInterval(() => { if (!userPicked) setUnit({ mm: 'in', in: 'cm', cm: 'mm' }[unit]); }, 2800);
+
+    // drag to orbit, otherwise spin slowly
+    let spin = -0.5, vel = still ? 0 : 0.0025, dragX = null, idle = 999;
+    canvas.addEventListener('pointerdown', (e) => { dragX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => { if (dragX === null) return; spin += (e.clientX - dragX) * 0.01; dragX = e.clientX; idle = 0; });
+    canvas.addEventListener('pointerup', () => { dragX = null; });
+
+    const v = new THREE.Vector3();
+    function resize() {
+      const { clientWidth: w, clientHeight: h } = stage;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(stage);
+    resize();
+
+    renderer.setAnimationLoop(() => {
+      if (dragX === null && ++idle > 90) spin += vel;
+      part.rotation.z = spin;
+      part.position.z = -24 + (still ? 0 : Math.sin(performance.now() / 1400) * 1.5);
+      renderer.render(scene, camera);
+      part.updateMatrixWorld();
+      const { clientWidth: w, clientHeight: h } = stage;
+      for (const d of dims) {
+        v.copy(d.at).applyMatrix4(part.matrixWorld).project(camera);
+        d.el.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`;
+      }
+    });
+    stage.classList.add('live');
+  </script>
+</body>
+</html>
