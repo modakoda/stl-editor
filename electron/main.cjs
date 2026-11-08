@@ -143,6 +143,10 @@ function createWindow() {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  // the window never leaves the app: a remote page here would get the desktop bridge
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('app://editor/')) e.preventDefault();
+  });
   win.on('closed', () => { win = null; });
   if (SMOKE) runSmokeTest();
 }
@@ -194,7 +198,7 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
     protocol.handle('app', (req) => {
       const { pathname } = new URL(req.url);
       const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
-      if (!file.startsWith(DIST)) return new Response('Forbidden', { status: 403 });
+      if (!file.startsWith(DIST + path.sep)) return new Response('Forbidden', { status: 403 });
       return net.fetch(pathToFileURL(file).toString());
     });
     buildMenu();
