@@ -25,14 +25,15 @@ function scoped<T>(fn: (keep: <M extends { delete(): void }>(m: M) => M) => T): 
 
 export function toManifold(wasm: ManifoldToplevel, positions: Float32Array, what?: string): Manifold {
   const { vertices, indices } = indexMesh(positions, 1e-6);
-  const mesh = new wasm.Mesh({ numProp: 3, vertProperties: vertices, triVerts: indices });
-  mesh.merge();
   try {
-    const m = new wasm.Manifold(mesh);
-    if (m.status() !== 'NoError') { m.delete(); throw new NotSolidError(what); }
-    return m;
-  } catch (e) {
-    if (e instanceof NotSolidError) throw e;
+    // merge() returns the merged copy; the constructor keeps degenerate triangles unless they are removed here
+    const raw = new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: vertices, triVerts: indices }).merge());
+    try {
+      return raw.removeDegenerates();
+    } finally {
+      raw.delete();
+    }
+  } catch {
     throw new NotSolidError(what);
   }
 }

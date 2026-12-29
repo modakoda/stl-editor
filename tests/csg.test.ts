@@ -34,6 +34,14 @@ describe('csg', () => {
     expect(volumeAndArea(bottom).volume).toBeCloseTo(300, 3);
   });
 
+  it('closes hairline gaps between triangles', () => {
+    // each triangle is off by up to one float32 step at this size, as in STLs written with rounded coordinates
+    const gappy = cube(1000).map((v, i) => (v && Math.floor(i / 9) % 2 ? v + 6e-5 : v));
+    const [top, bottom] = splitByPlane(wasm, gappy, [0, 0, 1], 300);
+    expect(volumeAndArea(top).volume / 7e8).toBeCloseTo(1, 5);
+    expect(volumeAndArea(bottom).volume / 3e8).toBeCloseTo(1, 5);
+  });
+
   it('rejects open meshes', () => {
     expect(() => splitByPlane(wasm, cube(10).slice(0, 99), [0, 0, 1], 3)).toThrow(NotSolidError);
   });
