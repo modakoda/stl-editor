@@ -99,7 +99,7 @@ CI (`.github/workflows/ci.yml`) runs the build, unit tests and UI tests on every
 
 **Web / PWA** — produces a static site in `dist/` (relative paths, so it works at a domain root or in a sub-folder). Serve it over HTTPS and browsers offer "Install app"; it works offline and registers as a handler for `.stl` files.
 
-**GitHub Pages** — every push to `main` publishes the landing page in `site/` at the root and the web app under `/app/` (`.github/workflows/pages.yml`). Set *Settings ▸ Pages ▸ Source* to *GitHub Actions* once.
+**GitHub Pages** — every push to `main` publishes the landing page in `site/` at [modakoda.github.io/stl-editor](https://modakoda.github.io/stl-editor/) and the web app under [`/app/`](https://modakoda.github.io/stl-editor/app/) (`.github/workflows/pages.yml`). Set *Settings ▸ Pages ▸ Source* to *GitHub Actions* once.
 
 ```bash
 npm run build
@@ -110,8 +110,6 @@ npm run build
 ```bash
 docker run -d -p 8080:80 ghcr.io/modakoda/stl-editor:latest
 ```
-
-**Live site** — [stl-editor.apps-01.modakoda.eu](https://stl-editor.apps-01.modakoda.eu). Coolify builds the `Dockerfile` and deploys every push to `main`, without waiting for CI.
 
 **Desktop (Electron)** — installers land in `release/`. Build each platform on its own OS (or in CI) for signed, native packages.
 
