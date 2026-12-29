@@ -4,6 +4,10 @@ A cross-platform STL editor for exact, dimension-driven edits — Fusion 360-sty
 
 Runs as a web app / installable PWA (Windows, macOS, Linux, ChromeOS, iPad, Android) and as a native desktop app via Electron (macOS `.dmg`, Windows installer, Linux AppImage/`.deb`).
 
+**[Open the editor](https://modakoda.github.io/stl-editor/app/)** · **[Website](https://modakoda.github.io/stl-editor/)**
+
+Made by [Modakoda](https://modakoda.com/), a software development company.
+
 ## Features
 
 **Units, like Fusion 360**
