@@ -327,6 +327,8 @@ button.small.danger:hover:not(:disabled) { border-color: var(--danger); color: v
   padding: 0 12px; background: var(--panel); border-top: 1px solid var(--border); color: var(--muted); font-size: 12px;
   padding-bottom: env(safe-area-inset-bottom);
 }
+.statusbar .credit { flex: none; color: inherit; }
+.status-text { flex: 1; }
 .status-text, .status-right { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- feedback ---------- */

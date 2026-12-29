@@ -75,7 +75,8 @@ export class App {
       h('main', { class: 'center' }, this.viewportHost, this.cmdHost, this.overlayHost),
       h('aside', { class: 'right panel' }),
       h('div', { class: 'timeline', role: 'region', 'aria-label': 'Timeline' }),
-      h('footer', { class: 'statusbar' }, this.statusText, this.statusRight),
+      h('footer', { class: 'statusbar' }, this.statusText, this.statusRight,
+        h('a', { class: 'credit', href: 'https://modakoda.com/', target: '_blank', rel: 'noopener' }, 'by Modakoda')),
     );
     mount.append(this.root);
     this.vp = new Viewport(this.viewportHost, this.doc);
