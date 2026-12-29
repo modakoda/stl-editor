@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Precision STL Editor</title>
-  <meta name="description" content="Edit STL meshes with exact dimensions: Fusion 360-style units, expressions in every field, face/edge/vertex editing, parameters and an editable timeline. Runs in the browser and on the desktop." />
+  <meta name="description" content="Edit STL meshes with exact dimensions: Fusion 360-style units, expressions in every field, face/edge/vertex editing, parameters and an editable timeline. Runs in the browser and installs as an app." />
   <meta name="theme-color" content="#0a0f17" />
   <meta property="og:title" content="Precision STL Editor" />
   <meta property="og:description" content="Exact, dimension-driven editing for plain STL files. Free, in your browser." />
@@ -198,12 +198,6 @@
     .link { flex: none; width: 18px; height: 2px; background: var(--border); }
     .steplabel { color: var(--muted); font-size: 13px; margin-top: 4px; }
 
-    /* self-host */
-    #self-host .panel { min-width: 0; } /* let long commands scroll instead of widening the grid */
-    pre.term { margin: 0; overflow-x: auto; font: 14px/1.7 var(--mono); color: var(--text); }
-    pre.term .p { color: var(--dim); user-select: none; }
-    pre.term .c { color: var(--muted); }
-
     /* platforms / CTA */
     .final {
       text-align: center; padding: 72px 32px; border-radius: 24px; border: 1px solid #23406d;
@@ -264,7 +258,6 @@
           <a href="#expressions">Expressions</a>
           <a href="#features">Features</a>
           <a href="#parameters">Parameters</a>
-          <a href="#self-host">Self-host</a>
           <a class="btn btn-ghost btn-sm" href="app/">Open app</a>
         </div>
       </nav>
@@ -279,7 +272,6 @@
               Open in your browser
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
-            <a class="btn btn-ghost" href="https://github.com/modakoda/stl-editor/releases/latest">Desktop apps</a>
           </div>
           <div class="meta"><span>Free</span><span>No sign-up</span><span>Works offline</span><span>Files stay on your device</span></div>
         </div>
@@ -315,11 +307,11 @@
         </div>
         <div class="panel reveal" aria-hidden="true">
           <div class="panel-title"><i></i><i></i><i></i>&ensp;Move / Copy</div>
-          <div class="field-row"><label>Distance</label><div class="field active" id="expr"><span id="expr-text"></span><span class="caret"></span><span class="result" id="expr-result"></span></div></div>
-          <div class="field-row"><label>Angle</label><div class="field"><span>45 deg</span><span class="result show">45.00°</span></div></div>
-          <div class="field-row"><label>Copies</label><div class="field fx"><span>width / hole</span><span class="result show">ƒx 4</span></div></div>
+          <div class="field-row"><label>X distance</label><div class="field active" id="expr"><span id="expr-text"></span><span class="caret"></span><span class="result" id="expr-result"></span></div></div>
+          <div class="field-row"><label>Y distance</label><div class="field"><span>2^3 mm</span><span class="result show">8.00 mm</span></div></div>
+          <div class="field-row"><label>Z distance</label><div class="field fx"><span>hole / 2</span><span class="result show">ƒx 5.00 mm</span></div></div>
           <div class="chips">
-            <span class="chip">25,4</span><span class="chip">2^3 mm</span><span class="chip">pi/4 rad</span><span class="chip">150%</span><span class="chip">wall * 2 + 1 mm</span>
+            <span class="chip">25,4</span><span class="chip">45 deg</span><span class="chip">pi/4 rad</span><span class="chip">150%</span><span class="chip">wall * 2 + 1 mm</span>
           </div>
         </div>
       </div>
@@ -393,7 +385,7 @@
             <span class="step">Import bracket.stl</span><span class="link"></span>
             <span class="step fxs">Push/Pull <b>ƒx</b></span><span class="link"></span>
             <span class="step fxs">Hole Ø <b>ƒx</b></span><span class="link"></span>
-            <span class="step">Split XY</span><span class="link"></span>
+            <span class="step">Split</span><span class="link"></span>
             <span class="step">Join</span>
           </div>
           <div class="steplabel">Steps marked <span class="mono" style="color:var(--fx)">ƒx</span> recompute when a parameter changes.</div>
@@ -412,35 +404,6 @@
       </div>
     </section>
 
-    <section id="self-host">
-      <div class="wrap split">
-        <div class="reveal">
-          <span class="kicker">Self-host</span>
-          <div class="section-head" style="margin-bottom:0">
-            <h2>Run it on your own server.</h2>
-            <p>Every update is published as a Docker image on GitHub Packages: the whole editor as static files behind nginx. Nothing to configure, and models still never leave the browser.</p>
-          </div>
-          <ul class="ticks">
-            <li>Releases are tagged by date: pin one such as <span class="mono">:2026.11.07</span>, or follow <span class="mono">:latest</span>.</li>
-            <li>Images for amd64 and arm64, so it runs on a Raspberry Pi or an Apple silicon Mac too.</li>
-            <li>Serve it over HTTPS (or open it on localhost) so browsers can install it and keep it working offline.</li>
-          </ul>
-        </div>
-        <div class="panel reveal">
-          <div class="panel-title"><i></i><i></i><i></i>&ensp;Terminal</div>
-          <pre class="term"><span class="p">$ </span>docker run -d -p 8080:80 \
-    --name stl-editor --restart unless-stopped \
-    ghcr.io/modakoda/stl-editor:latest
-
-<span class="c"># then open http://localhost:8080</span>
-
-<span class="c"># update to the newest release</span>
-<span class="p">$ </span>docker pull ghcr.io/modakoda/stl-editor:latest
-<span class="p">$ </span>docker rm -f stl-editor  <span class="c"># and run again</span></pre>
-        </div>
-      </div>
-    </section>
-
     <section>
       <div class="wrap">
         <div class="final reveal">
@@ -448,10 +411,9 @@
           <p>No install, no account. Drop an STL into the browser — or install it as an app and open <span class="mono">.stl</span> files straight from your file manager.</p>
           <div class="cta">
             <a class="btn btn-primary" href="app/">Launch the editor</a>
-            <a class="btn btn-ghost" href="https://github.com/modakoda/stl-editor">View on GitHub</a>
           </div>
           <div class="platforms">
-            <span>Web &amp; PWA</span><span>macOS</span><span>Windows</span><span>Linux</span><span>ChromeOS</span><span>iPad</span><span>Android</span><span>Docker</span>
+            <span>Web &amp; PWA</span><span>macOS</span><span>Windows</span><span>Linux</span><span>ChromeOS</span><span>iPad</span><span>Android</span>
           </div>
         </div>
       </div>
@@ -461,8 +423,8 @@
   <footer class="wrap">
     <a class="brand" href="./">Precision STL Editor</a>
     <a href="app/">Open app</a>
-    <a href="https://github.com/modakoda/stl-editor">GitHub</a>
     <span>Booleans by <a href="https://github.com/elalish/manifold">Manifold</a> · rendering by <a href="https://threejs.org">three.js</a></span>
+    <span>Made by <a href="https://modakoda.com/">Modakoda</a></span>
   </footer>
 
   <script>
@@ -518,10 +480,10 @@
 
   <script type="importmap">
     {
-      "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" },
+      "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js" },
       "integrity": {
-        "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js": "sha384-T/E3B9AvPtLn5PKD7aTSFqizQcA4kHDfU0lub7u0fvM4w9BMGcSb3yI7r5LqMAMn",
-        "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+"
+        "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js": "sha384-9vh2m9jxTBz7Nzrn3F+w6G9U6cEKYWz38+lP7eUnwU1v/P+0IOKINWHo2k8Q4SnX",
+        "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.js": "sha384-VLRUfTdVxHZhG/FAIK9aHlL1CRYMWaGD5M8ifi/oH8xU4OLsSkV+BmRK97htvynD"
       }
     }
   </script>
