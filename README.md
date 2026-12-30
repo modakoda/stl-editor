@@ -101,7 +101,7 @@ CI (`.github/workflows/ci.yml`) runs the build, unit tests and UI tests on every
 
 ## Build & ship
 
-**Web / PWA** — produces a static site in `dist/` (relative paths, so it works at a domain root or in a sub-folder). Serve it over HTTPS and browsers offer "Install app"; it works offline and registers as a handler for `.stl` files.
+**Web / PWA** — produces a static site in `dist/` (relative paths, so it works at a domain root or in a sub-folder). Serve it over HTTPS and browsers offer "Install app"; it registers as a handler for `.stl` files. The first visit stores the whole app (about 1.6 MB), so from then on it opens and works fully offline, installed or not.
 
 **GitHub Pages** — every push to `main` publishes the landing page in `site/` at [modakoda.github.io/stl-editor](https://modakoda.github.io/stl-editor/) and the web app under [`/app/`](https://modakoda.github.io/stl-editor/app/) (`.github/workflows/pages.yml`). Set *Settings ▸ Pages ▸ Source* to *GitHub Actions* once.
 
