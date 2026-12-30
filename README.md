@@ -155,3 +155,7 @@ e2e/           UI tests (Playwright)
 
 - STL stores 32-bit floats (~7 significant digits). Body placement (position, rotation, scale) is kept in 64-bit and only baked into the float32 mesh when an operation needs it. ASCII export writes 9 significant digits so float32 values round-trip exactly.
 - Curved primitives and holes are polygonal; raise *Segments* (or the default in Preferences) for tighter tolerances.
+
+## License
+
+Open source under the [MIT License](LICENSE). Bundled libraries keep their own licenses: [three.js](https://github.com/mrdoob/three.js) and [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) are MIT, [Manifold](https://github.com/elalish/manifold) is Apache-2.0.
