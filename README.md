@@ -12,7 +12,7 @@ Made by [Modakoda](https://modakoda.com/), a software development company.
 
 **Units, like Fusion 360**
 - Document units: mm, cm, m, µm, inches, feet. Switch at any time; everything is stored internally in millimetres, so switching never changes geometry.
-- STL files have no units, so on import you choose what `1.0` in the file means. The dialog previews the resulting size and warns when a part looks like it was exported in the wrong unit.
+- STL files have no units, so on import you choose what `1.0` in the file means. The dialog previews the resulting size and warns when a part looks like it was exported in the wrong unit. It also sets where the part goes (on the floor, centred, or at the file's own coordinates) and can split separate shells into bodies.
 - Export in any unit (binary or ASCII), one file or one per body.
 - Every numeric field accepts expressions with units: `25.4`, `1 in + 3 mm`, `(10+5)/2 cm`, `2^3 mm`, `sqrt(2)*10`, `45 deg`, `pi/4 rad`, `150%`, `max(1in, 20mm)`, and parameter names (see *Parameters* below). Bare numbers use the document unit. Decimal commas (`25,4`) work too. ↑/↓ step values (Shift ×10, Alt ×0.1).
 
@@ -77,7 +77,7 @@ Mouse: left-drag orbits, right/middle-drag pans, wheel zooms to the cursor, doub
 
 ## Develop
 
-Requires Node.js 22+.
+Requires Node.js 22.12+ (CI uses 22).
 
 ```bash
 npm install
@@ -97,7 +97,7 @@ UI tests (Playwright, Chromium) build the app and drive it through `vite preview
 npm run test:e2e
 ```
 
-CI (`.github/workflows/ci.yml`) runs the build, unit tests and UI tests on every push and pull request.
+CI (`.github/workflows/ci.yml`) runs the build, unit tests and UI tests (including an offline run) on every push and pull request. Dependabot's grouped minor and patch npm updates merge themselves once CI passes; major versions, GitHub Actions and Docker updates wait for a review.
 
 ## Build & ship
 
@@ -109,7 +109,7 @@ CI (`.github/workflows/ci.yml`) runs the build, unit tests and UI tests on every
 npm run build
 ```
 
-**Docker** — every push to `main` publishes the web app to GitHub Packages as `ghcr.io/modakoda/stl-editor` for amd64 and arm64, tagged with the UTC date (e.g. `2026.11.07`; a later push the same day replaces it) and `latest` (`.github/workflows/release.yml`). *Actions ▸ Release ▸ Run workflow* releases on demand. It's nginx serving `dist/` on port 80.
+**Docker** — every push to `main` publishes the web app to GitHub Packages as `ghcr.io/modakoda/stl-editor` for amd64 and arm64, tagged with the UTC date (e.g. `2026.11.07`; a later push the same day replaces it) and `latest` (`.github/workflows/release.yml`). *Actions ▸ Release ▸ Run workflow* releases on demand. It's nginx serving `dist/` on port 80. Put it behind HTTPS if you open it from other machines: browsers allow offline use and installing only over HTTPS or on `localhost`.
 
 ```bash
 docker run -d -p 8080:80 ghcr.io/modakoda/stl-editor:latest
@@ -147,6 +147,8 @@ src/viewer/    three.js viewport, view cube, snapping
 src/commands/  tools: transform, modelling, measure, mesh, import/export
 src/ui/        toolbar, browser, properties panel, command dialogs, expression fields
 electron/      desktop main process and preload bridge
+public/        icons, PWA manifest and the offline service worker
+site/          landing page
 tests/         unit tests (vitest) and fixtures
 e2e/           UI tests (Playwright)
 ```
